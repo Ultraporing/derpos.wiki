@@ -1,0 +1,75 @@
+> Copy of [ROADMAP.md](https://github.com/Ultraporing/derpos/blob/development/ROADMAP.md); edit it there.
+
+# DerpOS roadmap
+
+## Vision
+An own x86-64 operating system (the kernel contains no Linux code), written in Rust, for real modern
+PCs. Text mode first, graphical UI later. It has its own filesystem (DerpFS),
+can use Windows and Linux partitions, and is meant to become an interop layer to
+the other operating systems installed on the same PC: running their programs
+with their own installations, kernels and drivers, as close to native as possible.
+
+## Status
+The port from C to Rust is complete; the C kernel is kept under the tag `c-reference`.
+Test with `derptool regress <build dir> <work dir> [image]`.
+
+| Part | State (tested in QEMU) |
+|---|---|
+| UEFI boot, console, serial, shell, exceptions, timer | done |
+| Secure Boot (own key, or shim with MOK) | works in QEMU; open on real PCs |
+| Own page tables and stack, heap over all RAM | done (tested up to 48 GiB) |
+| ACPI (tables, CPUs, power off, reset) | done |
+| Sound (Intel HDA, WAV playback) | QEMU's codec only; no recording, no mixing, no real codecs tested |
+| Network (e1000, ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS, http) | 8 connections, stop and wait; https (TLS 1.3 only, no resumption); e1000 and virtio-net (QEMU only, no real cards yet) |
+| Linux drivers (optional feature, [docs/linux-drivers.md](Doc-linux-drivers)) | `e1000`, `e1000e`, `igb` of Linux 6.18 run unchanged, polled (QEMU only); `igc` loads, untested; next: interrupts, more drivers (`igc`) |
+| User mode, system calls, ELF loader | static PIE and fixed address (non-PIE, if the firmware leaves 2 to 8 MiB free) programs, about 40 Linux system calls; a Rust std + musl program and Alpine's static busybox run with threads (clone, futex) lists directories; fork, execve, wait4; pipes, dup2, signals (no sigaltstack, no job control) |
+| All CPU cores, kernel threads | done (up to 64 CPUs, tested with 16) |
+| IOAPIC / MSI device interrupts | open (devices are polled) |
+| Device interrupts | MSI/MSI-X: NVMe and AHCI done; USB, virtio, PS/2, serial, HDA still polled, no IOAPIC |
+| PS/2 and USB keyboard and mouse | done, as events with hooks and per-target queues (docs/input.md); hubs and hot plug on root ports done; later: evdev style event device for programs, Windows console input records |
+| PCI, AHCI, NVMe, USB storage, block cache | done; 4 KiB-sector disks through a 512-byte view (QEMU only) |
+| GPT/MBR, FAT32, DerpFS | done |
+| exFAT | read/write, checked with Linux and Windows |
+| ext4 | read/write (no journaling), checked with `e2fsck` (also many block groups, full disk, no free inodes, hard links; bigalloc is refused) |
+| NTFS | read; overwrite, create and delete files and folders, growing allowed. directories grow (index blocks are split, the index allocation is created or extended). CI checks the result with chkdsk and a B+tree checker. Next: delete in grown directories, MFT growth, journal |
+| APFS, ReFS, BitLocker, LUKS | recognized and named, not readable (XFS, btrfs and HFS+ are supported for reading, XFS also for overwriting existing files, btrfs for small inline files; new files, big files and snapshots on btrfs are next) |
+| Checksums, hashes, compression | CRC32/32C, SHA-2, HMAC, inflate, LZ4, AES-XTS; LUKS1 read-only (LUKS2 and BitLocker open) |
+| Clock, time zones, settings | done in the kernel and shell: RTC read/write (UTC or local), 80 zones with daylight saving rules (compact table, not the full tz database), SNTP client (manual `ntp sync`), locale and format settings, 19 keyboard layouts; Settings app in the desktop done (API in `docs/settings-api.md`); open: automatic time at boot, a time server list and background sync in the settings API, localized day and month names |
+| DerpScript | done: `.ds` files, variables, if/else, repeat, exit codes, step limit (`docs/derpscript.md`); open: arithmetic, functions |
+
+## Next
+1. More system calls (files, memory), kernel moved to the high half so that ordinary
+   Linux binaries fit, VFS with several mounts, dynamic loading
+2. GUI: first version done (mouse, windows, terminal, file browser with places sidebar and mounting, text editor, start menu, power menu, clock);
+   open: .ds scripts in the explorer, built-in commands still one at a time for all terminals (programs run per terminal, side by side)
+
+## Interop with installed operating systems
+- **Hypervisor route (main path):** DerpOS boots the installed Windows or Linux
+  from its own partition as a guest (AMD-V/SVM or VT-x, nested paging, IOMMU
+  pass-through for GPU and USB) and later shows its programs in DerpOS windows.
+  Their kernels and drivers run unmodified.
+- **Per-program route:** a Linux system call layer that runs programs from an
+  installed distribution. Windows programs: 64-bit PE executables run (Rust std and the
+  MSVC runtime, threads, DLLs from files, registry hives read only, and windows on the desktop with
+  a small user32/GDI subset); not yet the installed Windows' own system DLLs and drivers.
+- **macOS:** its licence allows it only on Apple hardware; reading APFS is possible.
+
+### Notes from testing on Windows
+- Windows Defender "Controlled folder access" blocks raw disk writes by other
+  programs. A future Windows-side installer for DerpOS must expect that.
+- Real PCs often have Secure Boot on: DerpOS has a signed boot path
+  ([docs/secureboot.md](Doc-secureboot)); it still needs a key enrolled on the PC.
+
+### Data safety rules
+- A partition is either mounted by DerpOS or owned by a running guest, never both.
+- No writes to NTFS while Windows is hibernated or Fast Startup is active.
+- Booting Windows through DerpOS changes TPM measurements: with BitLocker, have
+  the recovery key before any experiment.
+- Foreign filesystems stay read-only until proven on real images.
+
+## Requested next (2026-12-05)
+
+- Boot with Secure Boot enabled: done in QEMU; trying a real machine is open.
+- ARM64 builds in addition to x86-64. This is a port of its own (interrupts, paging,
+  CPU startup). 32-bit x86 and 32-bit ARM are not planned.
+

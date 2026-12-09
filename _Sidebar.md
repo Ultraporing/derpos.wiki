@@ -1,13 +1,9 @@
 **[Home](Home)**
 
-- [Getting Started](Getting-Started)
-- [User Guide](User-Guide)
-- [Security](Security)
-- [Developer Reference](Developer-Reference)
-- [Hardware and Performance](Hardware-and-Performance)
-
-[Issues](https://github.com/Ultraporing/derpos/issues) · [Milestones](https://github.com/Ultraporing/derpos/milestones)
-<!-- docs:begin -->
+- [Roadmap](Roadmap)
+- [Changelog](Changelog)
+- [Contributing](Contributing)
+- [Security policy](Security-policy)
 
 **Documents**
 
@@ -20,4 +16,5 @@
 - [secureboot](Doc-secureboot)
 - [security](Doc-security)
 - [settings-api](Doc-settings-api)
-<!-- docs:end -->
+
+[Issues](https://github.com/Ultraporing/derpos/issues) · [Milestones](https://github.com/Ultraporing/derpos/milestones)
