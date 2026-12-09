@@ -1,0 +1,245 @@
+> Copy of [docs/security.md](https://github.com/Ultraporing/derpos/blob/development/docs/security.md); edit it there.
+
+# Security
+
+DerpOS reads the disks of other operating systems and runs their programs. That makes almost everything it
+touches untrusted: a disk image can be crafted, a program can be malicious, a network packet can be forged.
+Security is a design goal, not a feature: as little attack surface as possible, and every input is hostile until
+checked.
+
+## Threat model
+
+| Input | Who controls it | What the attacker wants |
+|---|---|---|
+| Disk structures (partition tables, FAT/exFAT/NTFS/ext4/XFS/btrfs/HFS+ metadata) | whoever made the disk or USB stick | crash the kernel, read memory, run code in the kernel |
+| Programs (ELF, PE) and their system calls | the program | leave its sandbox, read other processes or the kernel, run code in the kernel |
+| Network packets, TLS peers | anyone on the network | crash or take over the network stack, spoof servers |
+| USB, PCI and firmware tables (ACPI) | the device | same as disks |
+| File names and paths | the disk, the program | escape a folder, collide with special names |
+
+## The main goal: DerpOS must not be an attack vector
+
+DerpOS reads and writes the data of other systems without the login of those systems. That makes DerpOS itself
+the weakest door to them: whoever gets a session in DerpOS (at the keyboard, over the network, through a program
+it runs, through a USB stick it boots from) would get every file on every mounted disk, and could plant code on
+the guest systems. The hardening therefore has two halves:
+
+- **Keep strangers out of DerpOS**: no network service listens by default; nothing runs automatically from a
+  foreign disk (no autorun, no execution of programs found on a volume unless the user starts them); Secure
+  Boot with a signed image where available; a session in DerpOS is protected by its own login, and mounting a
+  foreign volume, mounting it with `-w`, and running programs need that session (the optional login, see below).
+- **Respect what the guest protects**: encrypted volumes (BitLocker, LUKS, FileVault) are not bypassed, they are
+  opened only with the key from the user; when the guest's own rules are known, a session acts as one guest user
+  (uid/gid or SID, mode bits and ACLs) after that user has proven themselves with the guest's own credentials.
+
+Planned order: (1) an optional DerpOS login (off by default so that tests and the first start work; set on the
+ESP or with a command), checked before `mount`, `mount -w`, `run` and the desktop; (2) a clear refusal to open
+encrypted volumes without a key, then support for unlocking with the key; (3) guest identities (section below).
+
+## Guest identities and rights (requirement)
+
+Every guest system has its own user management and its own rules for what a user may read, write, create, delete
+and start. When DerpOS works on a mounted guest system it must act as a real user of that system, log in with
+that user's real credentials, and keep to that system's rules for every action: listing, reading, writing,
+creating, deleting, renaming, and starting programs.
+
+Acceptance scenario:
+
+- *Setup.* A Windows guest has a user `test`. By the guest's own rules, `test` may read and write only in the
+  folders `xy` and `cc` on drive D, and may start only the program `test.exe`.
+- *Expected.* After `test` logs in to DerpOS with the correct password, everything inside `D:\xy` and `D:\cc` works
+  as it does in Windows (list, read, write, create, delete). Every other path is refused with the answer Windows
+  would give ("Access is denied"). `test.exe` starts; any other program is refused, as Windows would refuse it.
+- *Counter checks.* A wrong password gives no session and no data. A different user gets that user's rights, not
+  those of `test`. The result is the same as a session of `test` in Windows itself, even though DerpOS could
+  technically read and write everything on the disk.
+
+Design:
+
+- **Identity store per guest.** Linux: `/etc/passwd`, `/etc/group`, `/etc/shadow` (password hashes: sha512crypt,
+  later yescrypt), uid, gid and supplementary groups. Windows: the SAM and SYSTEM registry hives (NT hashes,
+  boot key), SIDs and group membership, domain or Microsoft-account users only as far as cached verifiers allow
+  (an account that cannot be verified offline gets no guest login; the user can still choose the unverified
+  mode below, never silently). macOS later.
+- **The gate is DerpOS's own login.** Anyone who can boot a Linux live stick reaches every unencrypted file on a
+  disk, so DerpOS does not pretend to be stricter than that. What protects the data is that a session in DerpOS
+  needs the DerpOS user's login (and that encrypted volumes need their key). Within that session the user chooses:
+  *guest login* (act as one guest user and keep to that guest's rules, where the credentials can be checked
+  offline) or *unverified mode* (no guest identity, full access, like today). Fail open is therefore allowed
+  when the DerpOS user asks for it; it is never the silent default for programs.
+- **Remote guests need nothing from DerpOS.** A guest that runs elsewhere (a server, a machine on the network) is
+  reached over its own protocols (SSH, SMB), and its own account service decides what a user may do. DerpOS
+  never offers a login service of its own (no SSH server, no remote access: that would be attack surface).
+- **Authentication.** The password is checked against the guest's own hash, offline and read-only; the typed
+  password and keys are never stored or logged. Without a successful login no foreign volume is opened for
+  data (listing the partition table stays possible).
+- **Access checks in one place.** Every path operation of the shell, the desktop and every guest program goes
+  through one function `access(identity, path, right)` before a driver is called. Linux: owner/group/other
+  mode bits, POSIX ACLs, setuid/sticky rules, `noexec`. Windows: the access check of the NT security model on the
+  file's security descriptor (owner, DACL with allow and deny entries, inheritance, token groups, privileges
+  such as backup). A refusal gives the error the guest system would give (permission denied, access denied).
+- **Program start.** The execute right of the file, then the guest's own program rules: on Windows the software
+  restriction and AppLocker rules in the registry (path and hash rules: "only `test.exe`"), on Linux the `x` bit
+  and mount options. A program started by a session has that session's identity for everything it does.
+- **Maintenance mode.** Today's behavior (no identity, everything allowed) stays available as an explicit,
+  clearly marked administrator mode that needs the DerpOS login; it is the only way to touch a volume without a
+  guest identity, and it is off for programs.
+- **Writers keep metadata**: owner, mode, ACL and security descriptor stay as they are when a file is changed
+  (new files get the owner and inherited rights of the session user).
+
+Order: Linux guests first (the file system drivers and the hash format are simple, and `ext4` is complete), then
+Windows (NT security descriptors from NTFS `$Secure`, SAM and boot key, AppLocker rules), then macOS.
+
+Out of scope for now: physical attacks, side channels between processes on one CPU, a malicious firmware.
+
+## What is in place
+
+- **Programs run in ring 3** with their own page tables; a system call argument that points outside the program's
+  window is refused (`accessible`, checked arithmetic on address and length), also across page boundaries.
+- **No-execute pages**: every mapping has its own write and execute permission (`map(write, execute)`); data pages are not executable. Whether a program may ask for both at once (`mmap` with RWX) is not restricted yet.
+- **Kernel write protect (CR0.WP) and SMEP** are switched on where the CPU has them (`security` shell
+  command shows what is active). UMIP stays off: guest programs may read the descriptor tables.
+- **Random numbers** come from a ChaCha20 generator seeded by RDSEED/RDRAND; without them TLS refuses to start
+  (`rng.rs`). Seeds from timing jitter are flagged as not secure.
+- **DerpOS login (step 1, first slice)**: optional and off while no account exists, so tests and the first start
+  work as before. `user add <name>` (password typed twice, not echoed) creates the first account; from then on,
+  also at the next boot, the gate is on. Details:
+  - *Store*: `derpos.users` in the root of the boot volume (next to `derpos.conf`): `user=<name>:<rounds>:<salt>:<hash>`
+    per line, hashes only. An account is created only if the file could be written and read back identical;
+    otherwise `user add` says the boot volume cannot be written and refuses. Changing accounts needs no volume
+    mounted by the shell (`umount` first). The file is parsed as hostile input: at most 8 KiB, 16 accounts, strict
+    syntax and name charset, round count limited to 10,000 .. 2,000,000, no panics; a file that is there but
+    unusable keeps the system locked (nobody can log in; delete the file from another system to recover).
+  - *Hash*: PBKDF2-HMAC-SHA256 (`crypto/pbkdf2.rs`, RFC 7914 vectors in the selftest), 16 random salt bytes from
+    `rng`, rounds measured once per boot for about 100 ms on this CPU (at least 10,000), stored per account.
+    Compared in constant time. Unknown names do the same work as wrong passwords and get the same message.
+  - *Passwords* are read without echo into a fixed buffer (`session/secret.rs`, wiped on drop by volatile
+    writes: the only `unsafe` of the module), never stored, printed or put in the history.
+  - *Backoff*: after a wrong try the next try is refused unchecked for 1, 2, 4 ... up to 30 s (one counter for
+    all names; reset by a success or a reboot).
+  - *Gate*: `session::policy::allow_line`, called by `shell::execute_expanded` for every command of a line
+    (typed, from scripts, from desktop terminals, from `bench`); redirects need file access. It is an allowlist in
+    ONE place (`session/policy.rs`): help, lsblk, login/logout/whoami, security, date/tz/locale/kbd/settings
+    (read-only forms), cpus, mem, selftest, input, echo/set, sleep, hardware lists, shutdown/reboot work without a
+    session; everything else (mount in all forms, mkfs, run, `ds` and `./x.ds`, gui, file commands, network, clock
+    and settings changes, `user`, `passwd`) needs one. Pipe filters count as file commands. `logout` unmounts.
+  - *Desktop*: `gui` needs a session. If the session ends inside the desktop (`logout` in a terminal window), a
+    login screen (`gui/login.rs`) covers it until a login works. Start menu windows, the explorer's mounting and
+    `run` in a terminal check the right again. Passwords cannot be typed into a desktop terminal: `user add`,
+    `passwd` and `login` there say so (use the text console or the login screen).
+  - *Limits, honestly*: it protects against someone at the prompt, not against physical access (a stick that boots
+    earlier, or one that comes with its own or no `derpos.users`, deletes the gate; the boot volume is the partition
+    the kernel was started from, or the first FAT32 with `/EFI` if the firmware does not say); the gate is DerpOS's own and does not unlock encrypted volumes (they still need their key);
+    Secure Boot protects the image, not the account file; background programs and program windows keep running
+    after `logout` (known gap); the backoff counter resets at reboot; there is no remote access and none was added.
+- **Secure Boot** is possible with a signed image (`docs/secureboot.md`).
+- **Volumes mount read-only** unless `-w` is given; the writers check the file system state before they change it.
+- **Parsers return errors**: the file system drivers read fields through checked helpers (`le(...)?`) and refuse
+  damaged structures instead of trusting sizes, counts and offsets. Tools: `derptool fuzz` damages images at
+  random and checks that mounting and walking never panics.
+- **TLS**: certificate chains are verified against built-in roots (`tls.rs`, `crypto/`); the crypto code has self
+  tests with known vectors (`crypto/selftest.rs`).
+- **No third-party code**: the kernel has no external crates, so there is no supply chain below the compiler.
+
+## Known gaps (worked on in this order)
+
+1. **SMAP is not used**: the kernel reads and writes user memory directly in system calls. Needs `stac`/`clac`
+   around every user access (or copies through one checked function).
+2. **No address space randomization**: programs and the window base are at fixed addresses (a program can still
+   be linked as PIE). Stack canaries and a hardened allocator inside the kernel are missing.
+3. **Fuzzing is shallow**: random byte damage finds shallow bugs; structure-aware mutation per file system and
+   coverage guidance would find more. Network input (IP/TCP/TLS/DNS/DHCP) and PE/ELF loaders are not fuzzed yet.
+4. **Limits on work done for untrusted input**: recursion depth, directory sizes and allocation sizes taken from
+   disk data need one audit pass (`mem::file_limit()` exists for file reads).
+5. **Process isolation inside Windows/Linux layers**: handles, registry, window messages and the `ranged` file
+   access added for big files need an audit for confused-deputy cases (a program naming another program's path).
+6. **Interrupt handlers and DMA**: devices can write anywhere in memory (no IOMMU use). Needs VT-d/AMD-Vi
+   (not usable on the development PC: virtualization is off there) or bounce buffers only.
+7. **No code signing of programs, and no privilege levels between programs** (see "Guests keep working": they
+   must follow the guest's own permissions, not a DerpOS invention).
+8. **The `run` of foreign programs trusts the installed system**: when real Windows or Linux libraries are used,
+   they are code from the disk. They run in user mode only, never in the kernel.
+
+- **Auto localisation** asks a third party (ip-info.com) only when the user starts it, which shows that service the
+  public IP address. HTTPS with a checked certificate, no redirects, 4 KiB limit; the answer is parsed strictly and only
+  values from our own tables are used. `LOCATION_URL` can point it elsewhere, never away from HTTPS.
+
+## Guests keep working
+
+Protection sits between the guest and the kernel; it must not change what a correctly configured guest system or
+program can do. A guest that is configured to write to its disk writes to it (the volume is mounted with `-w`
+by whoever configures it); a program that needs to generate code at run time (JIT) can. Restrictions that could
+make guest reads or writes fail are therefore opt-in per guest, never a default, and never a silent change: a
+warning at `mount -w` (disk not cleanly unmounted) informs, it does not refuse.
+
+A guest program that has write permission on its own system's desktop or folders keeps it: DerpOS adds no
+permission layer of its own on top of the guest's. Today it enforces none (a program may touch everything on a
+volume that was mounted with `-w`) and its writers keep the guest's permission data (owner, mode, security
+descriptor) when they change a file. Gap: honoring the guest's own rules the other way round (a program that had
+no right in its system should not gain one here) needs a mapping of the guest's users and groups (uid/gid, SID)
+to the program; that is planned, and it must default to what the guest configured.
+
+- **Auto localisation** asks a third party (ip-info.com) only when the user starts it, which shows that service the
+  public IP address. HTTPS with a checked certificate, no redirects, 4 KiB limit; the answer is parsed strictly and only
+  values from our own tables are used. `LOCATION_URL` can point it elsewhere, never away from HTTPS.
+
+## Rules for new code
+
+- Every length, count and offset that comes from outside is checked (`checked_add`, `get(..)`) before it is used,
+  and allocations from such values have an upper bound.
+- No `unwrap` or unchecked indexing on data from disk, network or programs.
+- User pointers only through the checked copy functions.
+- A new feature is off or read-only until it has a test; a short threat note goes into the commit message.
+
+## Encrypted volumes (LUKS1)
+
+`unlock d0p1` asks for the passphrase on the text console (not echoed) and shows the volume decrypted; `mount` then
+works as usual. Read-only. Only LUKS1 with aes-xts-plain64 and sha256 (LUKS2, the default of today's `cryptsetup`,
+needs Argon2id and is not supported yet). The header is treated as hostile: sizes, offsets, stripe and iteration
+counts are checked before use. `lock` and `logout` forget the keys of that shell; passphrase and derived keys are
+overwritten after use. The keys of an unlocked volume stay in memory while it is unlocked.
+
+## USB devices (hostile input)
+
+A USB device is hostile input from the moment it is plugged in: it describes itself, and the host believes the
+description. Known attacks that shaped the rules (keep checking new ones, e.g. https://usb2shell.com, CVE-2026-98232:
+Linux trusted the lengths of a device's MODE SENSE reply and wrote outside a stack buffer during device scanning):
+
+- Every length a device reports (descriptors, hub descriptor, SCSI replies, report sizes) is clamped or checked before
+  it indexes or sizes anything. Buffers are fixed size and zeroed, the number of bytes the device really sent is
+  used, never the length it claims.
+- The device tree is bounded: at most 16 devices per controller, hubs at most five levels deep (the route string
+  limit), at most 15 ports per hub, every wait has a timeout.
+- The mass storage driver only issues INQUIRY-free reads of the capacity and sector transfers; it asks for no mode
+  pages, so nothing of that class exists. A device is never given more memory than the transfer asked for.
+- A keyboard is trusted like any keyboard (BadUSB: a device can claim to be one). Not solved: there is no allow list
+  or confirmation for a new input device. Candidate for later: ask before a keyboard appears after the desktop login.
+- Not done yet: hot plug (nothing new is looked at after start), so a device cannot attack the running system by
+  appearing late; when hot plug comes, the same rules and a limit on devices appearing per second apply.
+
+## Lessons from the CVE records
+
+`derptool cvescan <cvelistV5 cves folder> <report.md>` sorts the published CVE records (the daily "all CVEs" release
+of https://github.com/CVEProject/cvelistV5; 443,000 records on 2026-12-09) by the parts DerpOS has: USB, file
+systems, network, loaders, firmware, crypto and disks, input. It lists the weakness classes per topic and the newest
+records; a reading aid, not a verdict. Run it before and after work on one of these areas and read the newest records
+of that topic. First reading (2026-12-09), and what follows for DerpOS:
+
+- **USB**: out-of-bounds reads and writes (CWE-125/122/787) and use after free (CWE-416) lead. The recurring causes:
+  a length from the device is trusted (frame, report, packet, descriptor), a report handler runs before its length is
+  validated, a request times out while the transfer is still in flight and its buffer is reused or freed, a slot or
+  device is not released when setup fails (xhci: "disable the correct slot on alloc_dev failure"). Rules here: reports
+  are length checked before use (`usb/hid.rs`, `usb/keyboard.rs`), a failed enumeration gives its slot back
+  (`setup_device`), device buffers live as long as the device and are never freed while a transfer may use them.
+- **File systems**: CWE-122/125 (a catalog or extent end is not checked against the buffer, e.g. the HFS+ catalog of
+  7-Zip), CWE-190 integer overflow in sizes, CWE-362 races, CWE-59/22 links and paths. DerpOS volumes are mounted
+  read-only by default and fuzzed; every offset and count of an on-disk structure goes through `get(..)` and
+  `checked_*` (see the rules above). HFS+ and XFS need a second fuzz round with structure aware mutations.
+- **Network**: CWE-295 (certificate validation) is the largest class, then CWE-918 (requests to internal addresses)
+  and CWE-400/770 (unbounded resources). TLS in DerpOS validates the chain against the roots it carries; no
+  fallback to "accept" exists and none may be added. Every table fed by packets has a bound.
+- **Loaders**: CWE-427/426, an uncontrolled search path for libraries, leads by far. The Windows loader must look
+  for system DLLs only in the guest's system folders, not in the current folder or next to the program first.
+- **Firmware**: CWE-20/787/121 in parsers and CWE-347 (signature checks that can be bypassed): the kernel reads
+  `derpos.res` and the settings file as hostile input (exact forms, bounds) and nothing before `exit_boot_services`
+  allocates from a heap.
