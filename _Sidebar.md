@@ -9,6 +9,7 @@
 
 - [derpfs](Doc-derpfs)
 - [derpscript](Doc-derpscript)
+- [dos](Doc-dos)
 - [hardware-reference](Doc-hardware-reference)
 - [input](Doc-input)
 - [linux-drivers](Doc-linux-drivers)
