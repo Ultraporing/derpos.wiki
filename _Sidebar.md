@@ -17,5 +17,6 @@
 - [secureboot](Doc-secureboot)
 - [security](Doc-security)
 - [settings-api](Doc-settings-api)
+- [top](Doc-top)
 
 [Issues](https://github.com/Ultraporing/derpos/issues) · [Milestones](https://github.com/Ultraporing/derpos/milestones)
