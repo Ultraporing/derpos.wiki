@@ -7,6 +7,7 @@
 
 **Documents**
 
+- [autostart](Doc-autostart)
 - [derpfs](Doc-derpfs)
 - [derpscript](Doc-derpscript)
 - [dos](Doc-dos)
