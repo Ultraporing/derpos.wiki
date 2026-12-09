@@ -25,6 +25,8 @@ data you care about.
 | ![Settings: clock, automatic time and time server](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-date-time.png) | ![Settings: time zone picker with a world map](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-time-zone.png) |
 | **Display** | **Auto localisation** |
 | ![Settings: display with rotation, zoom and resolution](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-display.png) | ![Settings: auto localisation](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-location.png) |
+| **Process monitor (`top`)** | |
+| ![top: CPU load bars, memory and the thread list](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/top.png) | |
 
 More: [CHANGELOG.md](Changelog), [SECURITY.md](Security-policy).
 
