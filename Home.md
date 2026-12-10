@@ -27,10 +27,10 @@ data you care about.
 | ![Settings: display with rotation, zoom and resolution](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-display.png) | ![Settings: auto localisation](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-location.png) |
 | **Process monitor (`top`)** | **Explorer context menu** |
 | ![top: CPU load bars, memory and the thread list](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/top.png) | ![Right-click menu on a file of a read-only volume: Rename and Delete greyed, Remount offered](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/explorer-context-menu.png) |
-| **Text editor** | **Scroll bar** |
-| ![Text editor with Save, Save As and Remount on a read-only volume](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/text-editor.png) | ![Terminal with the scroll bar: dark track, arrow at each end, thumb being dragged](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/scrollbars.png) |
 | **Text editor (desktop)** | **`edit` (text mode)** |
 | ![Text editor with Save, Save As and Remount on a read-only volume](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/text-editor.png) | ![edit in text mode: nano-like editor with status line and key help](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/edit.png) |
+| **Scroll bar** | |
+| ![Terminal with the scroll bar: dark track, arrow at each end, thumb being dragged](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/scrollbars.png) | |
 
 More: [CHANGELOG.md](Changelog), [SECURITY.md](Security-policy).
 
