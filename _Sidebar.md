@@ -24,6 +24,7 @@
 - [security](Doc-security)
 - [settings-api](Doc-settings-api)
 - [taskmanager](Doc-taskmanager)
+- [terminals](Doc-terminals)
 - [top](Doc-top)
 - [volumes](Doc-volumes)
 
