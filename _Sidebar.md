@@ -16,6 +16,7 @@
 - [hardware-reference](Doc-hardware-reference)
 - [highlight](Doc-highlight)
 - [input](Doc-input)
+- [install](Doc-install)
 - [linux-drivers](Doc-linux-drivers)
 - [mux](Doc-mux)
 - [performance-research](Doc-performance-research)
