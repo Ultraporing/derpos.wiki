@@ -8,6 +8,7 @@
 **Documents**
 
 - [autostart](Doc-autostart)
+- [consoles](Doc-consoles)
 - [derpfs](Doc-derpfs)
 - [derpscript](Doc-derpscript)
 - [dos](Doc-dos)
