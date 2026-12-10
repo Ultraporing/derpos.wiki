@@ -14,6 +14,7 @@
 - [dos](Doc-dos)
 - [edit](Doc-edit)
 - [hardware-reference](Doc-hardware-reference)
+- [highlight](Doc-highlight)
 - [input](Doc-input)
 - [linux-drivers](Doc-linux-drivers)
 - [performance-research](Doc-performance-research)
