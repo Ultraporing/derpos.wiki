@@ -17,6 +17,7 @@
 - [highlight](Doc-highlight)
 - [input](Doc-input)
 - [linux-drivers](Doc-linux-drivers)
+- [mux](Doc-mux)
 - [performance-research](Doc-performance-research)
 - [secureboot](Doc-secureboot)
 - [security](Doc-security)
