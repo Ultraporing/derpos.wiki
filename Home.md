@@ -20,7 +20,7 @@ data you care about.
 |---|---|
 | ![Desktop with a terminal and the file explorer](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/desktop.png) | ![Text mode: disks, files, four CPUs](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/text-mode.png) |
 | **Start menu** | **Keyboard settings** |
-| ![Start menu with terminal, file explorer, settings and power](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/start-menu.png) | ![Settings: keyboard languages and layouts](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-keyboard.png) |
+| ![Start menu with task manager, terminal, file explorer, settings, text editor and power](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/start-menu.png) | ![Settings: keyboard languages and layouts](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-keyboard.png) |
 | **Date and time** | **Time zone** |
 | ![Settings: clock, automatic time and time server](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-date-time.png) | ![Settings: time zone picker with a world map](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/settings-time-zone.png) |
 | **Display** | **Auto localisation** |
@@ -33,8 +33,10 @@ data you care about.
 | ![Terminal with the scroll bar: dark track, arrow at each end, thumb being dragged](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/scrollbars.png) | ![File explorer: a locked LUKS volume asks for its passphrase, shown as stars](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/explorer-unlock.png) |
 | **Virtual consoles** | **Colored output** |
 | ![Console 2 with its own prompt, variables and the tty list](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/consoles.png) | ![ls, cat of a DerpScript and an INI file, grep and the command line in color](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/highlight.png) |
-| **Volume names and aliases** | |
-| ![File explorer: places named by alias (Docs, Archive) with the id below, no Eject on the boot volume](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/explorer-volumes.png) | |
+| **Volume names and aliases** | **Task Manager: processes** |
+| ![File explorer: places named by alias (Docs, Archive) with the id below, no Eject on the boot volume](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/explorer-volumes.png) | ![Task Manager: programs with PID, owner, CPU, memory, threads and state, End task](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/taskmgr-processes.png) |
+| **Task Manager: performance** | |
+| ![Task Manager: graphs of the last minute for every CPU, memory, disk and network](https://raw.githubusercontent.com/Ultraporing/derpos/development/docs/screenshots/taskmgr-performance.png) | |
 
 More: [CHANGELOG.md](Changelog), [SECURITY.md](Security-policy).
 
@@ -118,7 +120,7 @@ Then in the DerpOS shell: `lsblk`, `mount d1p1 -w`, `ls` (d0 is the system disk)
 - Unicode (UTF-8) console, desktop and serial line, including wide CJK characters;
   AltGr+E types the euro sign (no dead keys yet)
 - PS/2 and USB keyboard (all layouts, USB key repeat and LEDs; USB hubs), PS/2 and USB mouse
-- A first desktop (`gui`): movable windows, terminal, file browser, text editor (Save, Save As, Ctrl+S; start menu entry "Text editor"), right-click menu in the explorer, one shared scroll bar in all of them (dark track, arrow at each end, draggable thumb, click on the track pages, the mouse wheel scrolls the window under the pointer)
+- A first desktop (`gui`): movable windows, terminal, file browser, text editor (Save, Save As, Ctrl+S; start menu entry "Text editor"), Task Manager (Ctrl+Shift+Esc: processes with CPU, memory, threads and End task; graphs of every CPU, memory, disk and network over the last minute; [docs/taskmanager.md](Doc-taskmanager)), right-click menu in the explorer, one shared scroll bar in all of them (dark track, arrow at each end, draggable thumb, click on the track pages, the mouse wheel scrolls the window under the pointer)
 - SATA (AHCI), NVMe and USB mass storage (xHCI)
 - GPT and MBR partitions
 - FAT32 read and write (new files need 8.3 names)

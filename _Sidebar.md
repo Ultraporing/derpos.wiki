@@ -21,6 +21,7 @@
 - [secureboot](Doc-secureboot)
 - [security](Doc-security)
 - [settings-api](Doc-settings-api)
+- [taskmanager](Doc-taskmanager)
 - [top](Doc-top)
 - [volumes](Doc-volumes)
 
