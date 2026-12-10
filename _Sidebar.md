@@ -26,6 +26,7 @@
 - [taskmanager](Doc-taskmanager)
 - [terminals](Doc-terminals)
 - [top](Doc-top)
+- [usb](Doc-usb)
 - [volumes](Doc-volumes)
 
 [Issues](https://github.com/Ultraporing/derpos/issues) · [Milestones](https://github.com/Ultraporing/derpos/milestones)
