@@ -23,6 +23,7 @@
 - [secureboot](Doc-secureboot)
 - [security](Doc-security)
 - [settings-api](Doc-settings-api)
+- [sound](Doc-sound)
 - [taskmanager](Doc-taskmanager)
 - [terminals](Doc-terminals)
 - [top](Doc-top)
