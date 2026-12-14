@@ -29,5 +29,6 @@
 - [top](Doc-top)
 - [usb](Doc-usb)
 - [volumes](Doc-volumes)
+- [windows-programs](Doc-windows-programs)
 
 [Issues](https://github.com/Ultraporing/derpos/issues) · [Milestones](https://github.com/Ultraporing/derpos/milestones)
