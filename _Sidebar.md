@@ -24,6 +24,7 @@
 - [security](Doc-security)
 - [settings-api](Doc-settings-api)
 - [sound](Doc-sound)
+- [supported-hardware](Doc-supported-hardware)
 - [taskmanager](Doc-taskmanager)
 - [terminals](Doc-terminals)
 - [top](Doc-top)
