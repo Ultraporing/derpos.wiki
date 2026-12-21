@@ -9,6 +9,7 @@
 
 - [autostart](Doc-autostart)
 - [consoles](Doc-consoles)
+- [debugging](Doc-debugging)
 - [derpfs](Doc-derpfs)
 - [derpscript](Doc-derpscript)
 - [dos](Doc-dos)
